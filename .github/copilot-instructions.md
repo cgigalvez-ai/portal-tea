@@ -16,7 +16,7 @@ responde en español. Estas instrucciones no conceden acceso a servicios reales.
 - No subir secretos, sesiones, SQLite, evidencias reales ni capturas a GitHub.
 - No usar OpenAI/Google reales en tests; utilizar transporte inyectable.
 - Ejecutar tests, lint, formato y build. Comprobar UI cuando se cambie.
-- No afirmar compatibilidad Windows del backend: sigue dependiendo de Keychain.
+- Backend: almacén seguro por sistema (Llavero, DPAPI, Secret Service) en docs/backend-portability.md. No afirmar verificación real en Windows/macOS sin ejecutarla; un solo emisor operativo de certificados.
 
 El handoff identifica un defecto pendiente de Altina para operadores sin
 `response.answer` y la solicitud pendiente de código desde el primer envío.

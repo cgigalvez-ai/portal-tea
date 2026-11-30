@@ -57,11 +57,14 @@ esas funciones por interpretar como actuales las limitaciones iniciales.
    aunque el formulario nuevo no lo genera. Ver reproducción en el handoff.
 2. Código de equipo al primer envío: solicitado, pero actualmente se asigna
    al acreditar. No generar códigos de apariencia solo en frontend.
-3. Backend Windows/Linux: el Llavero macOS es obligatorio hoy. GitHub no
-   elimina esa dependencia ni migra los datos reales.
+3. Backend Windows/Linux: almacén seguro por sistema (Llavero, DPAPI, Secret
+   Service) y emisor único implementados; ver `docs/backend-portability.md`.
+   Falta verificación real en cada equipo. Un solo emisor operativo: las
+   marcas locales no garantizan unicidad entre máquinas. No migra datos reales.
 4. Política corporativa sobre OpenAI en Altina: pendiente de aclaración.
    Migrar herramienta de desarrollo no cambia el proveedor operativo.
 
-Última línea base comprobada el 29-11-2026: 346 tests PASS, lint/formato/build
-PASS; aviso no bloqueante de tamaño de bundle. No equivale a despliegue
-multiusuario ni a validación completa de Windows.
+Última línea base comprobada el 30-11-2026 en Linux: 366 tests PASS,
+lint/formato/build/check:pdf PASS y prueba real de Secret Service; aviso no
+bloqueante de tamaño de bundle. Windows y macOS: pendientes de ejecución real
+(workflow manual). No equivale a despliegue multiusuario.

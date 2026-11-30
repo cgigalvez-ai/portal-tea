@@ -5,20 +5,17 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { createConnection } from 'node:net';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const privateNode = join(
-  homedir(),
-  '.cache',
-  'portal-tea',
-  'node22',
-  'node_modules',
-  'node',
-  'bin',
-  'node',
-);
+// Optional private Node 22 for macOS/Linux; Windows uses an authorised Node 22 installation.
+const privateNode =
+  process.platform === 'win32'
+    ? undefined
+    : join(homedir(), '.cache', 'portal-tea', 'node22', 'node_modules', 'node', 'bin', 'node');
 const node = process.versions.node.startsWith('22.') ? process.execPath : privateNode;
-if (!existsSync(node)) {
+if (!node || !existsSync(node)) {
   console.error(
-    'Falta Node 22. Instálalo sin cambiar el Node global: npm install --prefix "$HOME/.cache/portal-tea/node22" node@22',
+    process.platform === 'win32'
+      ? 'Falta Node 22. Instala Node 22.23.5 con el mecanismo autorizado del equipo y vuelve a ejecutar npm run dev:portal.'
+      : 'Falta Node 22. Instálalo sin cambiar el Node global: npm install --prefix "$HOME/.cache/portal-tea/node22" node@22',
   );
   process.exit(1);
 }
@@ -49,7 +46,8 @@ let stopping = false;
 function stop() {
   if (stopping) return;
   stopping = true;
-  for (const child of children) child.kill('SIGTERM');
+  // On Windows kill() terminates the process; both children are direct Node processes.
+  for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');
 }
 for (const child of children) {
   child.on('error', () => {

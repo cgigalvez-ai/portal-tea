@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { createCertificateRegistry } from '../server/certificate-registry.mjs';
 import { initialContractors } from '../src/features/contractors/data/companies.ts';
 import { createGoogleRepository } from '../server/repository.mjs';
+import { PortalError } from '../server/errors.mjs';
 import { fieldsFor } from '../src/features/accreditations/domain/fields.ts';
 import { validateDraft, checkSignature } from '../server/schema.mjs';
 import { createMemoryInfrastructure } from '../src/features/accreditations/services/memory.ts';
@@ -394,6 +395,66 @@ test('pilot review persists its full cycle, migrates old tabs, protects fields a
   );
 });
 
+async function presentedEquipment(f, owner, actor) {
+  const record = f.app.createDraft('pemp-equipment');
+  for (const field of fieldsFor(record.type))
+    record.data[field.key] =
+      field.options?.[0] ?? (field.type === 'number' ? '10' : 'DATOS DE DEMOSTRACIÓN');
+  record.data.company = 'SERVIMARSA';
+  record.data.identity = '12345678';
+  for (const requirement of record.requirementsSnapshot) {
+    record.responses[requirement.id] = {
+      answer: 'Cumple',
+      justification: '',
+      extra: requirement.extra === 'anchor' ? 'Por debajo del anillo dorsal del arnés' : '',
+      ...(requirement.personalSystem
+        ? { systemConfiguration: 'restraint', declarationAccepted: true }
+        : {}),
+    };
+    for (const slot of evidenceSlots(requirement, record.responses[requirement.id], record)) {
+      const image = slot.format === 'image';
+      const file = new File(
+        [image ? Buffer.from([255, 216, 255, 224, 0, 0, 1, 2]) : Buffer.from('%PDF-1.7 TEST')],
+        image ? 'demo.jpg' : 'demo.pdf',
+        { type: image ? 'image/jpeg' : 'application/pdf' },
+      );
+      const evidence = {
+        expedienteId: record.id,
+        requisitoId: requirement.id,
+        slotId: slot.id,
+        archivoId: crypto.randomUUID(),
+        filename: file.name,
+        mimeType: file.type,
+        size: file.size,
+        uploadedBy: actor.subject,
+        uploadedAt: new Date().toISOString(),
+        storageProvider: 'memory',
+        version: 1,
+        archived: false,
+      };
+      record.evidence.push(evidence);
+      Object.assign(evidence, await f.repository.upload(owner, record, evidence.archivoId, file));
+    }
+  }
+  let result = await f.repository.save(owner, { record, wizard, expectedRevision: 0 });
+  const op = (action, text = 'Todos los requisitos y evidencias fueron revisados') => ({
+    id: crypto.randomUUID(),
+    action,
+    text,
+  });
+  result = await f.repository.review(owner, {
+    id: record.id,
+    command: op('presentar'),
+    expectedRevision: result.revision,
+  });
+  result = await f.repository.review(owner, {
+    id: record.id,
+    command: op('iniciar-revision'),
+    expectedRevision: result.revision,
+  });
+  return { record, result, op };
+}
+
 test('equipment issuance uses server registry, validates real Drive binaries and recovers a failed Sheets projection without duplicate code', async () => {
   const registry = createCertificateRegistry(':memory:');
   try {
@@ -407,62 +468,9 @@ test('equipment issuance uses server registry, validates real Drive binaries and
       canAccreditEquipment: true,
     };
     const owner = { ...session, actor };
-    const record = f.app.createDraft('pemp-equipment');
-    for (const field of fieldsFor(record.type))
-      record.data[field.key] =
-        field.options?.[0] ?? (field.type === 'number' ? '10' : 'DATOS DE DEMOSTRACIÓN');
-    record.data.company = 'SERVIMARSA';
-    record.data.identity = '12345678';
-    for (const requirement of record.requirementsSnapshot) {
-      record.responses[requirement.id] = {
-        answer: 'Cumple',
-        justification: '',
-        extra: requirement.extra === 'anchor' ? 'Por debajo del anillo dorsal del arnés' : '',
-        ...(requirement.personalSystem
-          ? { systemConfiguration: 'restraint', declarationAccepted: true }
-          : {}),
-      };
-      for (const slot of evidenceSlots(requirement, record.responses[requirement.id], record)) {
-        const image = slot.format === 'image';
-        const file = new File(
-          [image ? Buffer.from([255, 216, 255, 224, 0, 0, 1, 2]) : Buffer.from('%PDF-1.7 TEST')],
-          image ? 'demo.jpg' : 'demo.pdf',
-          { type: image ? 'image/jpeg' : 'application/pdf' },
-        );
-        const evidence = {
-          expedienteId: record.id,
-          requisitoId: requirement.id,
-          slotId: slot.id,
-          archivoId: crypto.randomUUID(),
-          filename: file.name,
-          mimeType: file.type,
-          size: file.size,
-          uploadedBy: actor.subject,
-          uploadedAt: new Date().toISOString(),
-          storageProvider: 'memory',
-          version: 1,
-          archived: false,
-        };
-        record.evidence.push(evidence);
-        Object.assign(evidence, await f.repository.upload(owner, record, evidence.archivoId, file));
-      }
-    }
-    let result = await f.repository.save(owner, { record, wizard, expectedRevision: 0 });
-    const op = (action, text = 'Todos los requisitos y evidencias fueron revisados') => ({
-      id: crypto.randomUUID(),
-      action,
-      text,
-    });
-    result = await f.repository.review(owner, {
-      id: record.id,
-      command: op('presentar'),
-      expectedRevision: result.revision,
-    });
-    result = await f.repository.review(owner, {
-      id: record.id,
-      command: op('iniciar-revision'),
-      expectedRevision: result.revision,
-    });
+    const presented = await presentedEquipment(f, owner, actor);
+    const { record, op } = presented;
+    let result = presented.result;
     const approve = op('acreditar-equipo');
     const revision = result.revision;
     await assert.rejects(
@@ -507,6 +515,60 @@ test('equipment issuance uses server registry, validates real Drive binaries and
       f.repository.save(owner, { record: restored, wizard, expectedRevision: result.revision }),
       /bloqueado/,
     );
+  } finally {
+    registry.close();
+  }
+});
+
+test('single-issuer gate blocks new codes before allocation and reconciles every issuance with Sheets', async () => {
+  const registry = createCertificateRegistry(':memory:');
+  try {
+    let allow = false;
+    const seen = [];
+    const certificateGate = {
+      assertCanIssue(projection) {
+        seen.push(projection);
+        if (!allow) throw new PortalError(503, 'No se puede emitir en este equipo. PRUEBA');
+      },
+      status: () => ({ message: 'PRUEBA' }),
+    };
+    const f = fixture({ certificateRegistry: registry, certificateGate });
+    const actor = {
+      subject: 'TEST-OWNER',
+      name: 'REVISOR DEMOSTRACIÓN',
+      email: 'qa@example.test',
+      canReviewPilot: true,
+      allowSelfReviewPilot: true,
+      canAccreditEquipment: true,
+    };
+    const owner = { ...session, actor };
+    const { record, result, op } = await presentedEquipment(f, owner, actor);
+    const approve = op('acreditar-equipo');
+    await assert.rejects(
+      f.repository.review(owner, {
+        id: record.id,
+        command: approve,
+        expectedRevision: result.revision,
+      }),
+      (error) => error.status === 503 && /No se puede emitir/.test(error.message),
+    );
+    assert.equal(registry.records().length, 0);
+    assert.equal((await f.repository.load(owner)).records[0].status, 'En revisión humana');
+    assert.ok(seen[0].some((p) => p.id === record.id && !p.code));
+    allow = true;
+    const issued = await f.repository.review(owner, {
+      id: record.id,
+      command: approve,
+      expectedRevision: result.revision,
+    });
+    assert.equal(issued.record.code, registry.get(record.id).record.code);
+    const calls = seen.length;
+    await f.repository.review(owner, {
+      id: record.id,
+      command: approve,
+      expectedRevision: result.revision,
+    });
+    assert.equal(seen.length, calls, 'idempotent retry does not allocate nor re-run the gate');
   } finally {
     registry.close();
   }

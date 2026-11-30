@@ -4,7 +4,31 @@ import { promisify } from 'node:util';
 import { readFile, mkdir, chmod, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { createWindowsSessionStore } from './session-store-windows.mjs';
+import { createLinuxSessionStore } from './session-store-linux.mjs';
+import { SecureStoreUnavailableError } from './secure-store-errors.mjs';
+export { SecureStoreUnavailableError };
 const execute = promisify(execFile);
+
+/**
+ * Operating system secure store for renewable Google authorization. There is no plaintext
+ * fallback on any platform: an unavailable store is reported and nothing is written.
+ */
+export async function createSecureSessionStore({
+  platform = process.platform,
+  directory,
+  namespace,
+  run,
+  env,
+} = {}) {
+  let store;
+  if (platform === 'darwin') store = await createKeychainSessionStore(directory, namespace);
+  else if (platform === 'win32') store = createWindowsSessionStore(directory, namespace, { run });
+  else if (platform === 'linux') store = createLinuxSessionStore(namespace, { run, env });
+  else throw new SecureStoreUnavailableError(`No hay almacén seguro para ${platform}.`);
+  await store.probe?.();
+  return store;
+}
 
 /** macOS Keychain only. No plaintext-file fallback for OAuth credentials. */
 export async function createKeychainSessionStore(directory, namespace) {
@@ -74,6 +98,7 @@ export async function createKeychainSessionStore(directory, namespace) {
     return result;
   }
   return {
+    label: 'el Llavero de macOS',
     load: () => run('read'),
     save: (value) => run('write', value),
     clear: () => run('delete'),

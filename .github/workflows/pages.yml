@@ -1,0 +1,48 @@
+# Static interface preview on GitHub Pages. Manual only. It publishes ONLY the built
+# frontend (no backend, Google, Altina, certificates or credentials): the page is public
+# to anyone with the address. Requires Settings → Pages → Source: GitHub Actions.
+name: Vista previa web (GitHub Pages, manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --include=optional
+      - run: npx tsc -b
+      - run: npx vite build --base=/${{ github.event.repository.name }}/
+      # Single-page routes: Pages serves 404.html for unknown paths, which boots the router.
+      - run: cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

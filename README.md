@@ -21,6 +21,10 @@ Service); ver [backend portable y emisor único](docs/backend-portability.md).
 Clonar no copia expedientes, credenciales ni el registro de certificados, y
 solo debe existir un emisor operativo.** No publicar el servidor local.
 
+Vista previa opcional de la interfaz en GitHub Pages (`.github/workflows/pages.yml`,
+solo manual): publica únicamente el frontend estático, sin backend ni datos;
+Acreditaciones y Administración muestran que el backend no está disponible.
+
 Las secciones siguientes documentan fases anteriores. Afirmaciones antiguas
 como «sin backend», «no se emiten acreditaciones» o «Agente no integrado» no
 describen todas las capacidades del código actual. Utilizar el handoff y el

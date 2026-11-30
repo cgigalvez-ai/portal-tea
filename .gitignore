@@ -1,0 +1,34 @@
+node_modules
+dist
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+.vercel
+
+# OAuth credentials and token material never belong in source control
+client_secret*.json
+**/client_secret*.json
+*.tokens.json
+
+# Local transactional certificate registry and backups
+*.sqlite
+*.sqlite-*
+
+# Local reports, generated artifacts and diagnostic captures
+/tmp/
+/output/
+/coverage/
+*.log
+
+# Private credentials and machine-specific AI settings
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+service-account*.json
+.claude/settings.local.json
+.claude/worktrees/
+.codex/

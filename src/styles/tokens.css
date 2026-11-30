@@ -1,0 +1,107 @@
+:root {
+  /* BRAND — independent identity */
+  --brand-red: #ff0000;
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+
+  /* NEUTRALS */
+  --neutral-50: #fafafa;
+  --neutral-100: #f5f5f5;
+  --neutral-200: #e5e5e5;
+  --neutral-300: #d4d4d4;
+  --neutral-500: #737373;
+  --neutral-600: #525252;
+  --neutral-800: #262626;
+  --neutral-950: #171717;
+
+  /* SEMANTIC STATUS — reserved, never used as brand */
+  --status-success: #166534;
+  --status-success-soft: #dcfce7;
+  --control-check-size: 18px;
+  --text-white-on-red: 1.1875rem;
+  --module-icon-size: 42px;
+  --dialog-width: 480px;
+  --layer-dialog: 60;
+  --status-warning: #854d0e;
+  --status-warning-soft: #fef3c7;
+  --status-danger-soft: #fee2e2;
+  --status-danger: #b91c1c;
+  --status-neutral: var(--neutral-600);
+
+  /* SURFACES AND INTERACTIONS */
+  --surface: var(--brand-white);
+  --surface-subtle: var(--neutral-50);
+  --surface-hover: var(--neutral-100);
+  --text: var(--neutral-950);
+  --text-secondary: var(--neutral-600);
+  --text-muted: var(--neutral-500);
+  --border: 1px solid var(--neutral-200);
+  --border-strong: 1px solid var(--neutral-300);
+  --focus-ring: 2px solid var(--brand-black);
+  --focus-offset: 4px;
+  --overlay: rgb(0 0 0 / 45%);
+  --shadow: 0 16px 48px rgb(0 0 0 / 12%);
+  --selection: var(--neutral-200);
+
+  /* TYPOGRAPHY */
+  --font-sans: 'Inter', 'Segoe UI', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, monospace;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-display: clamp(2.25rem, 3.8vw, 4rem);
+  --leading-body: 1.65;
+  --leading-title: 1.08;
+  --tracking-label: 0.12em;
+  --tracking-title: -0.045em;
+
+  /* SPACING */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* GEOMETRY AND COMPONENTS */
+  --radius-sm: 3px;
+  --radius: 6px;
+  --sidebar-width: 248px;
+  --header-height: 76px;
+  --touch-target: 44px;
+  --content-width: 1440px;
+  --page-gutter: clamp(24px, 3vw, 56px);
+  --page-space: clamp(32px, 4vw, 64px);
+  --icon-size: 20px;
+  --transition: 160ms ease;
+  --layer-header: 10;
+  --layer-sidebar: 20;
+  --layer-skip: 50;
+}
+
+:root {
+  /* INDUSTRIAL EDITORIAL */
+  --editorial-width: 1440px;
+  --editorial-gutter: clamp(20px, 4.2vw, 72px);
+  --editorial-section-space: clamp(48px, 6vw, 88px);
+  --hero-title-size: clamp(3.6rem, 6.3vw, 6.6rem);
+  --editorial-title-size: clamp(1.8rem, 2.6vw, 2.7rem);
+  --surface-dark: var(--neutral-950);
+  --text-on-dark: var(--brand-white);
+  --text-on-dark-muted: var(--neutral-300);
+  --border-on-dark: 1px solid var(--neutral-600);
+  --image-shadow: 0 20px 45px rgb(0 0 0 / 10%);
+}
+
+:root {
+  /* PEMP: controlled supporting color for institutional notices. */
+  --brand-coral: #fc8787;
+  --surface-institutional: color-mix(in srgb, var(--brand-coral) 14%, var(--brand-white));
+}

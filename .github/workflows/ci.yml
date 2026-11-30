@@ -1,0 +1,56 @@
+# Manual only until the owner checks the account's Actions spending limits. Do not add
+# push/pull_request triggers without that check. No secrets, no real Google or OpenAI:
+# every test uses fictitious data and simulated services; the OS smoke test writes a
+# fictitious entry to the runner's own secure store and deletes it.
+name: Portabilidad backend (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: 'Incluir macOS (consume más minutos)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # Job-level `if` cannot read the matrix; macOS is added only when requested.
+        os: ${{ inputs.macos && fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]') }}
+    env:
+      ALTINA_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node --version
+      - run: npm ci --include=optional
+      - run: npm test
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run check:pdf
+      - name: Almacén seguro real (Linux, Secret Service temporal)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsecret-tools gnome-keyring dbus
+          dbus-run-session -- sh -c 'eval "$(printf ci-fictitious | gnome-keyring-daemon --daemonize --unlock --components=secrets)" && node tests/secure-store-smoke.mjs'
+      - name: Almacén seguro real (Windows DPAPI y ACL, macOS Llavero)
+        if: runner.os != 'Linux'
+        run: npm run check:secure-store

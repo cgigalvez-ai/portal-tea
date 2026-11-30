@@ -29,9 +29,13 @@ import {
 } from '../src/features/accreditations/domain/altina.ts';
 import { createBrandCatalog } from './brand-catalog.mjs';
 import { createContractorCatalog } from './contractor-catalog.mjs';
+import { projectionFromData } from './registry-integrity.mjs';
 const drive = 'https://www.googleapis.com/drive/v3/files';
 const optionalTables = new Set(['TEA_Revision', 'TEA_Presentaciones', 'TEA_Altina']);
 const folderMime = 'application/vnd.google-apps.folder';
+class CanonicalRegistryUnavailable extends Error {}
+const REGISTRY_UNAVAILABLE =
+  'El registro canónico de certificados no está disponible o no pudo verificarse en este equipo. No se cargaron expedientes ni certificados usando solo Sheets. Revisa el estado del registro en la pantalla de conexión local.';
 
 /** One local writer. Sheets has no distributed compare-and-swap; do not run multiple instances. */
 export function createGoogleRepository(config, google) {
@@ -194,6 +198,9 @@ export function createGoogleRepository(config, google) {
         ids.add(id);
         const core = JSON.parse(payload);
         if (core.id !== id || core.type !== type || core.status !== status) throw new Error();
+        // Never present a certified dossier from Sheets alone when the canonical registry lacks it.
+        if (core.code && !config.certificateRegistry?.get(id))
+          throw new CanonicalRegistryUnavailable();
         const snapshots = new Map();
         for (const row of data.TEA_Presentaciones.filter((row) => row[0] === id)) {
           const parts = snapshots.get(row[1]) ?? [];
@@ -231,7 +238,6 @@ export function createGoogleRepository(config, google) {
         };
         validateDraft(record);
         const canonical = config.certificateRegistry?.get(record.id)?.record;
-        if (record.code && !canonical) throw new Error('Registro transaccional no disponible.');
         records.push(canonical ?? record);
         revisions[id] = Number(revision);
       }
@@ -250,7 +256,9 @@ export function createGoogleRepository(config, google) {
         altinaRuns: decodeAltina(data.TEA_Altina),
         altinaEnabled: data.TEA_Config.some(([k, v]) => k === 'altina.enabled' && v === 'true'),
       };
-    } catch {
+    } catch (error) {
+      if (error instanceof CanonicalRegistryUnavailable)
+        throw new PortalError(503, REGISTRY_UNAVAILABLE);
       throw new PortalError(
         409,
         'La información de Sheets no cumple el esquema. No se cargó ni sobrescribió ningún expediente.',
@@ -688,6 +696,9 @@ export function createGoogleRepository(config, google) {
       ),
     prepare: (session) => serial(() => prepareUnlocked(session)),
     load: async (session) => decode(await readTables(session)),
+    /** Read-only certificate codes projected in Sheets, for reconciliation with the registry. */
+    certificateProjection: (session) =>
+      serial(async () => projectionFromData(await readTables(session))),
     upload: (...args) => serial(() => upload(...args)),
     save: (session, input) =>
       serial(async () => {
@@ -816,11 +827,15 @@ export function createGoogleRepository(config, google) {
           'acreditar-equipo',
           'acreditar-operador',
         ];
-        if (
-          input.command.action === 'acreditar-equipo' &&
-          (!session.actor.canAccreditEquipment || !config.certificateRegistry)
-        )
+        if (input.command.action === 'acreditar-equipo' && !session.actor.canAccreditEquipment)
           throw new PortalError(403, 'No tienes permiso de emisión de acreditaciones.');
+        if (input.command.action === 'acreditar-equipo' && !config.certificateRegistry)
+          throw new PortalError(
+            config.certificateGate ? 503 : 403,
+            config.certificateGate
+              ? `No se puede emitir en este equipo. ${config.certificateGate.status().message}`
+              : 'No tienes permiso de emisión de acreditaciones.',
+          );
         if (!actions.includes(input.command.action))
           throw new PortalError(400, 'La aprobación oficial no está disponible.');
         if (
@@ -919,6 +934,9 @@ export function createGoogleRepository(config, google) {
             }
           }
         }
+        // A new code is allocated only by the active single issuer, reconciled with this Sheets read.
+        if (command.action === 'acreditar-equipo' && !config.certificateRegistry.get(record.id))
+          config.certificateGate?.assertCanIssue(projectionFromData(data));
         let next;
         try {
           if (

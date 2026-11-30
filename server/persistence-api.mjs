@@ -62,7 +62,12 @@ export async function persistenceRoute({ req, res, url, session, config, google,
   }
   const certificate = url.pathname.match(/^\/api\/persistence\/certificates\/([a-f\d-]+)$/i);
   if (req.method === 'GET' && certificate) {
-    const item = config.certificateRegistry?.document(certificate[1]);
+    if (!config.certificateRegistry)
+      throw new PortalError(
+        503,
+        'El registro canónico de certificados no está disponible o no pudo verificarse en este equipo. No se generan ni entregan certificados usando solo Sheets.',
+      );
+    const item = config.certificateRegistry.document(certificate[1]);
     if (!item)
       throw new PortalError(404, 'No existe un certificado emitido en el registro del servidor.');
     res.writeHead(200, {

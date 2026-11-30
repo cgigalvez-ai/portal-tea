@@ -10,14 +10,16 @@ de equipo utiliza un registro SQLite transaccional separado de Altina.
 - [Traspaso funcional y técnico](docs/project-handoff.md).
 - [GitHub, preparación de otra máquina y límites de portabilidad](docs/github-and-portability.md).
 - [Operadores y administración actuales](docs/operator-accreditation.md).
+- [Backend portable y emisor único de certificados](docs/backend-portability.md).
 
 Runtime de referencia: Node 22.23.5 (`.nvmrc` / `.node-version`). Instalar con
 `npm ci --include=optional`. Validar con `npm test`, `npm run lint`,
 `npm run format:check` y `npm run build`.
 
-**El backend completo sigue dependiendo del Llavero de macOS. Clonar desde
-GitHub no lo hace compatible con Windows/Linux ni copia los expedientes o
-credenciales.** No publicar el servidor local; ver el plan de portabilidad.
+**El backend arranca en macOS (Llavero), Windows (DPAPI) y Linux (Secret
+Service); ver [backend portable y emisor único](docs/backend-portability.md).
+Clonar no copia expedientes, credenciales ni el registro de certificados, y
+solo debe existir un emisor operativo.** No publicar el servidor local.
 
 Las secciones siguientes documentan fases anteriores. Afirmaciones antiguas
 como «sin backend», «no se emiten acreditaciones» o «Agente no integrado» no

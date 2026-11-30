@@ -24,8 +24,10 @@ se confirma después de una operación remota exitosa, no por este documento.
    alojarlo de forma segura y acceder desde navegador. No está resuelta por Git.
 
 El frontend se puede desarrollar en otra máquina con Node/dependencias. El
-backend actual NO arranca completo en Windows/Linux: session-store.mjs rechaza
-plataformas distintas de darwin. No afirmar que clonar ya habilita acreditaciones.
+backend arranca en macOS, Windows y Linux con el almacén seguro de cada sistema
+(ver `docs/backend-portability.md`). Clonar no copia el registro canónico de
+certificados ni sesiones: no afirmar que clonar habilita acreditaciones. Solo
+debe existir un emisor operativo.
 
 ## Preparación incluida
 
@@ -77,21 +79,17 @@ permitido; tener un archivo en GitHub no concede acceso automático al asistente
 La memoria privada del chat anterior no migra por clonar; se conserva aquí el
 contexto del proyecto, sin claves ni sesión del propietario.
 
-## Trabajo posterior para backend portable
+## Backend portable
 
-| Área                 | Estado actual                          | Trabajo mínimo por definir                                                                                      |
-| -------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Sesión Google        | Llavero macOS y helper Swift           | Puerto de almacén seguro con implementación Windows/Linux o custodia en servidor aprobado; nunca fallback plano |
-| Datos persistentes   | Application Support de Mac y namespace | Directorio explícito seguro por entorno; respaldo y continuidad del registro canónico                           |
-| Certificados         | SQLite local transaccional             | Conservar atomicidad/contador/bytes; no sustituir por contar filas Sheets                                       |
-| Arranque             | Selección de Node y ruta privada Unix  | Selección/errores y terminación de procesos compatibles, con pruebas en destino                                 |
-| PDF nativo           | @napi-rs/canvas por plataforma         | Instalar binario del destino y ejecutar check:pdf, incluyendo manual grande                                     |
-| Cola Altina/escritor | Un proceso con estado en memoria       | Mantener escritor único; diseñar coordinación si se alojan varias instancias                                    |
-| OAuth/orígenes       | Callback localhost y portal local      | Definir TLS, callback, cookies/CSRF e identidad del despliegue antes de publicar                                |
+Implementado: almacén seguro por sistema, directorio privado con permisos
+verificados, arranque sin crear registro vacío, emisor único con conciliación y
+herramientas de respaldo/restauración. Detalle, estados y procedimiento en
+`docs/backend-portability.md`.
 
-Opciones a decidir: desarrollo local del backend por SO o un backend alojado
-aprobado y accesible desde ambos sistemas. No crear infraestructura de pago ni
-debilitar controles automáticamente para lograr compatibilidad.
+Sigue pendiente: verificación del propietario en cada equipo real, traslado
+real del emisor (si se decide), Linux sin escritorio, backend compartido
+(escenario C) y la comprobación de límites de gasto antes de usar GitHub
+Actions.
 
 ## Rutina de trabajo con Git
 

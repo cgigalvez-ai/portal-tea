@@ -22,7 +22,7 @@ La aprobación usa el rol de administrador del portal; no atribuye certificacion
 
 ## Registro y consistencia
 
-SQLite nativo de Node, sin nuevas dependencias, bajo `~/Library/Application Support/PORTAL TEA/certificates-<namespace>.sqlite`, fuera de OneDrive y del código fuente. Namespace derivado de carpeta/hoja configuradas. Directorio privado y archivo 0600. Node 22.18+ con node:sqlite o una versión posterior compatible.
+SQLite nativo de Node, sin nuevas dependencias, en el directorio privado del sistema (`~/Library/Application Support/PORTAL TEA/certificates-<namespace>.sqlite` en macOS; ver docs/backend-portability.md para Windows/Linux), fuera de OneDrive y del código fuente. No se crea vacío al arrancar; la emisión requiere un emisor único habilitado y conciliado con Sheets. Namespace derivado de carpeta/hoja configuradas. Directorio privado y archivo 0600. Node 22.18+ con node:sqlite o una versión posterior compatible.
 
 Registro canónico de decisiones y PDF, con transacciones, secuencia anual, código único `PEMP-AAAA-NNN` (mínimo tres cifras, continúa después de 999 y reinicia cada año calendario en Lima; se conservan los códigos históricos), unicidad por expediente/comando/identidad marca-modelo-serie e idempotencia. Un error al generar PDF revierte toda la transacción, incluida la secuencia. El PDF almacenado es inmutable y su SHA-256 acompaña la descarga privada.
 

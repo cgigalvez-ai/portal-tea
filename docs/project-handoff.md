@@ -210,7 +210,9 @@ se borran: desactivar. No reescribir nombres históricos al renombrar catálogo.
    no introducir Cumple ficticio. Suite existente no cubrió esta combinación.
 2. Solicitud de código desde primer envío aún no implementada. Diseñar reserva
    transaccional/semántica sin renumerar certificados ni simular código en tabla.
-3. Portabilidad backend: Keychain macOS, Swift y rutas locales. No Windows listo.
+3. Portabilidad backend: implementada con datos ficticios (docs/backend-portability.md).
+   Pendiente verificar en equipos reales; las marcas locales no garantizan
+   unicidad entre máquinas independientes: solo un emisor operativo.
 4. Publicación multiusuario, identidad empresarial y custodia de tokens no resueltas.
 5. Verificación pública/firma, renovación/ampliación de asociaciones y auditoría
    integral de accesibilidad pendientes de alcance.

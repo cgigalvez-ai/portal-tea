@@ -10,49 +10,54 @@ import { accreditationRoutes } from '../features/accreditations/routes';
 import { BrandAdmin } from '../features/brands/components/BrandAdmin';
 import { ContractorAdmin } from '../features/contractors/components/ContractorAdmin';
 import { PersistenceBoundary } from '../features/accreditations/components/PersistenceBoundary';
-export const router = createBrowserRouter([
-  {
-    element: <PortalLayout />,
-    children: [
-      { index: true, element: <HomePage /> },
-      ...domains.map((d) => ({
-        path: d.path,
-        element:
-          d.path === '/administracion' ? (
+// Static preview under a subpath (GitHub Pages); the local portal keeps the root basename.
+const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+export const router = createBrowserRouter(
+  [
+    {
+      element: <PortalLayout />,
+      children: [
+        { index: true, element: <HomePage /> },
+        ...domains.map((d) => ({
+          path: d.path,
+          element:
+            d.path === '/administracion' ? (
+              <PersistenceBoundary>
+                <AdministrationPage />
+              </PersistenceBoundary>
+            ) : (
+              <DomainPage />
+            ),
+        })),
+        {
+          path: '/administracion/altina',
+          element: (
             <PersistenceBoundary>
-              <AdministrationPage />
+              <AltinaSettings />
             </PersistenceBoundary>
-          ) : (
-            <DomainPage />
           ),
-      })),
-      {
-        path: '/administracion/altina',
-        element: (
-          <PersistenceBoundary>
-            <AltinaSettings />
-          </PersistenceBoundary>
-        ),
-      },
-      {
-        path: '/administracion/marcas',
-        element: (
-          <PersistenceBoundary>
-            <BrandAdmin />
-          </PersistenceBoundary>
-        ),
-      },
-      { path: '/administracion/mantenimiento', element: <AdministrationPage maintenance /> },
-      {
-        path: '/administracion/contratistas',
-        element: (
-          <PersistenceBoundary>
-            <ContractorAdmin />
-          </PersistenceBoundary>
-        ),
-      },
-      ...accreditationRoutes,
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-]);
+        },
+        {
+          path: '/administracion/marcas',
+          element: (
+            <PersistenceBoundary>
+              <BrandAdmin />
+            </PersistenceBoundary>
+          ),
+        },
+        { path: '/administracion/mantenimiento', element: <AdministrationPage maintenance /> },
+        {
+          path: '/administracion/contratistas',
+          element: (
+            <PersistenceBoundary>
+              <ContractorAdmin />
+            </PersistenceBoundary>
+          ),
+        },
+        ...accreditationRoutes,
+        { path: '*', element: <NotFoundPage /> },
+      ],
+    },
+  ],
+  { basename },
+);
